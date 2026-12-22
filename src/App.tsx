@@ -20,7 +20,7 @@ import {
   Circle
 } from 'lucide-react';
 import { Background } from './components/Background';
-import { GoogleGenAI, Type } from "@google/genai";
+import { geminiJSON, hasGeminiKey, errorText } from "./lib/gemini";
 
 // --- Types ---
 interface Preset {
@@ -277,6 +277,8 @@ export default function App() {
 
   // --- Audio Logic ---
   const initAudio = () => {
+    // Browsers keep audio suspended until a tap: resume on every call so sound always starts.
+    if (audioCtxRef.current && audioCtxRef.current.state !== 'running') void audioCtxRef.current.resume();
     if (!audioCtxRef.current) {
       const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
       const filter = ctx.createBiquadFilter();
@@ -520,7 +522,7 @@ export default function App() {
             }
           };
         });
-      });
+      }).catch(() => setMidiStatus('disconnected')); // permission denied / no MIDI: keyboard + mouse still play
     }
   }, [fmAmount, fmRatio, missionComplete, oscType, midiMappings, isMidiLearning, feedback]);
 
@@ -662,36 +664,31 @@ export default function App() {
 
   // --- AI Mastering Assistant ---
   const runAiMastering = async () => {
+    // Built-in rule: keep headroom, tame harsh FM, open the filter for bright waves.
+    const localMaster = () => ({
+      gain: oscType === 'square' || oscType === 'sawtooth' ? 0.35 : 0.5,
+      cutoff: Math.round(Math.max(1200, Math.min(7000, freq * 8))),
+      fmAmount: Math.round(Math.min(fmAmount, 1200)),
+    });
+    const apply = (r: { gain: number; cutoff: number; fmAmount: number }, label: string) => {
+      const gain = Math.max(0.05, Math.min(0.8, Number(r.gain) || 0.5));
+      if (masterGainRef.current && audioCtxRef.current) masterGainRef.current.gain.setTargetAtTime(gain, audioCtxRef.current.currentTime, 0.1);
+      setCutoff(Math.max(100, Math.min(8000, Number(r.cutoff) || 4000)));
+      setFmAmount(Math.max(0, Math.min(5000, Number(r.fmAmount) || 0)));
+      setToast(`${label}: GAIN ${gain.toFixed(2)} · CUTOFF ${Math.round(r.cutoff)} · FM ${Math.round(r.fmAmount)}`);
+      setTimeout(() => setToast(null), 5000);
+    };
+    if (!hasGeminiKey()) { apply(localMaster(), 'AUTO-MASTER (BUILT-IN, NO AI KEY)'); return; }
     setToast('AI MASTERING IN PROGRESS...');
     try {
-      const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY! });
-      const response = await ai.models.generateContent({
-        model: "gemini-3-flash-preview",
-        contents: `Analyze these synth parameters and suggest optimal mastering values (Gain, Cutoff, FM) for maximum clarity and impact. 
-        Current: Freq=${freq}, Cutoff=${cutoff}, FM=${fmAmount}, Ratio=${fmRatio}, Osc=${oscType}.
-        Return JSON format: { "gain": number, "cutoff": number, "fmAmount": number }`,
-        config: {
-          responseMimeType: "application/json",
-          responseSchema: {
-            type: Type.OBJECT,
-            properties: {
-              gain: { type: Type.NUMBER },
-              cutoff: { type: Type.NUMBER },
-              fmAmount: { type: Type.NUMBER },
-            },
-            required: ["gain", "cutoff", "fmAmount"]
-          }
-        }
-      });
-
-      const result = JSON.parse(response.text);
-      if (masterGainRef.current) masterGainRef.current.gain.value = result.gain;
-      setCutoff(result.cutoff);
-      setFmAmount(result.fmAmount);
-      setToast('AI MASTERING COMPLETE');
+      const result = await geminiJSON<{ gain: number; cutoff: number; fmAmount: number }>(
+        `Suggest mastering values for a browser synth. Current: Freq=${freq} Hz, Cutoff=${cutoff} Hz, FM amount=${fmAmount}, FM ratio=${fmRatio}, oscillator=${oscType}. Return gain (0.05-0.8), cutoff (100-8000 Hz), fmAmount (0-5000).`,
+        { temperature: 0.3, schema: { type: 'OBJECT', properties: { gain: { type: 'NUMBER' }, cutoff: { type: 'NUMBER' }, fmAmount: { type: 'NUMBER' } }, required: ['gain', 'cutoff', 'fmAmount'] } });
+      apply(result, 'AI MASTERING COMPLETE');
     } catch (error) {
-      console.error(error);
-      setToast('AI MASTERING FAILED');
+      apply(localMaster(), 'AI FAILED, USED BUILT-IN');
+      setToast(`AI MASTERING FAILED: ${errorText(error)} (built-in values applied)`);
+      setTimeout(() => setToast(null), 8000);
     }
   };
 
@@ -1051,6 +1048,10 @@ export default function App() {
                   BREATHE
                 </span>
               </motion.button>
+              <p className="mt-8 text-[11px] text-slate-400 tracking-widest uppercase" role="status">
+                {taps > 0 && Date.now() - lastTap < 1000 ? `${Math.max(0, 5 - taps)} more quick taps…` : 'Tap 5× quickly to break out'}
+              </p>
+              <button onClick={triggerGlitch} className="mt-3 text-[11px] text-slate-400 underline tracking-widest uppercase hover:text-slate-700">Skip to the synth →</button>
             </div>
             <p className="absolute bottom-12 text-[10px] text-slate-300 tracking-widest uppercase">
               Directorate Compliance ID: 884-A

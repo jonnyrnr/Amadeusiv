@@ -58,15 +58,15 @@ Everything runs client-side in one React app (`src/App.tsx`) on the Web Audio AP
 ```bash
 git clone https://github.com/jonnyrnr/Amadeusiv.git && cd Amadeusiv
 npm install
-echo "GEMINI_API_KEY=your_key" > .env.local   # optional, AI mastering only
 npm run dev
 ```
 
 ### 🔑 AI features & your API key
 
-The public demo ships **without any API key**. Everything except the AI buttons works out of the box; to try the AI features, click **Add key** in the demo bar and paste a free [Gemini API key](https://aistudio.google.com/apikey). It is stored only in your browser's `localStorage` and sent only to Google. For local dev, put `GEMINI_API_KEY=...` in `.env.local` instead.
+The public site ships **without any API key** and every screen works without one: AI buttons fall back to built-in demo output that is labelled as such. To use real Gemini output, tap **🔑 Add AI key** (bottom-right), paste a free key from [aistudio.google.com/apikey](https://aistudio.google.com/app/apikey) and press **Save & test**: the key is checked against Google's model list, a current model the key can use is picked automatically (e.g. `gemini-3.5-flash-lite`), and calls go straight from your browser to `generativelanguage.googleapis.com`. The key is stored only in this browser's `localStorage`. If Google rejects a call, its error message is shown in the app.
 
 > For a production deployment, move Gemini calls behind a small server proxy so no key ever reaches the browser.
+
 
 ## 🗺️ Roadmap
 
