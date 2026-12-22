@@ -6,3 +6,16 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Added by finish-up
+node_modules
+dist
+dist-ssr
+build
+.env
+.env.*
+*.local
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea
