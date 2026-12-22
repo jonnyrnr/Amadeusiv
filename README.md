@@ -1,50 +1,80 @@
-# Amadeus Focus
+<div align="center">
+<img src="docs/banner.svg" alt="Amadeus Focus" width="100%">
 
-A wellness / focus app with a built-in synth and story layer: a guided **breathing mode**, a **terminal-style synthesizer** (FM, wavetable, string and granular oscillators, filter, presets, MIDI-learn), clip recording, and a hidden narrative "RPG terminal" that unlocks story fragments and achievements as you play.
+<a href="https://jonnyrnr.github.io/Amadeusiv/"><img alt="demo live" src="https://img.shields.io/badge/demo-live-00c27a?style=for-the-badge&logo=githubpages&logoColor=fff"></a>
+<a href="https://github.com/jonnyrnr/Amadeusiv/actions"><img alt="deploy" src="https://img.shields.io/github/actions/workflow/status/jonnyrnr/Amadeusiv/pages.yml?style=for-the-badge&label=build"></a>
+<a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-22c55e?style=for-the-badge"></a>
 
-<!-- Screenshot: add a capture of the running app at docs/screenshot.png and uncomment the line below -->
-<!-- ![Screenshot](docs/screenshot.png) -->
+<img alt="React" src="https://img.shields.io/badge/React-20232a?style=flat-square&logo=react&logoColor=61DAFB">
+<img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=fff">
+<img alt="Vite" src="https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=fff">
+<img alt="Tailwind" src="https://img.shields.io/badge/Tailwind-06B6D4?style=flat-square&logo=tailwindcss&logoColor=fff">
+<img alt="Web Audio" src="https://img.shields.io/badge/Web_Audio-ff6f00?style=flat-square&logo=webaudio&logoColor=fff">
+<img alt="MIDI" src="https://img.shields.io/badge/MIDI-ffcc00?style=flat-square&logo=midi&logoColor=000">
+<img alt="Gemini" src="https://img.shields.io/badge/Gemini-8E75B2?style=flat-square&logo=googlegemini&logoColor=fff">
 
-## Features
+### "Algorithmic wellness for the modern worker"… until you break through the surface into an underground terminal synth and a cyberpunk story.
 
-- Three UI modes: **Wellness** (breathing), **Terminal** synth, **RPG terminal**
-- Web Audio synth: oscillator types incl. wavetable/string/granular, cutoff, FM depth/ratio, grain size/density
-- **Web MIDI** input with MIDI-learn mappings for knobs
-- Presets, modulators, automation and audio clip capture
-- Multiple user profiles saved to `localStorage`
-- **AI mastering assistant:** Gemini suggests gain/cutoff/FM settings for the current patch
-- Animated three.js background
+**[▶ Open the live app](https://jonnyrnr.github.io/Amadeusiv/)** · tap **BREATHE** five times fast…
 
-## Tech stack
+</div>
 
-React 19 · TypeScript · Vite 6 · Tailwind CSS 4 · Web Audio + Web MIDI · three.js · Motion · `@google/genai`
+<p align="center"><img src="docs/screenshot.png" alt="Amadeus Focus screenshot" width="820"></p>
 
-## Getting started
+On the surface it is a calm breathing app from "the Directorate". Tap the orb five times quickly and the UI glitches into **FR33D0M_1S_A_GL1TCH**: a full browser synthesizer with FM, wavetable, string and granular engines, a modulation matrix, MIDI learn, automation, clip recording and an RPG layer of bounties, data fragments and achievements.
 
-**Prerequisites:** Node.js 18+ and a free [Gemini API key](https://aistudio.google.com/app/apikey) for the AI features.
+## ✨ Features
+
+- **Synth engine** (Web Audio): saw/sine/square/tri, wavetable, physical-model string, granular; FM depth/ratio, feedback, cutoff
+- **Modulation matrix**: add LFOs and route them to any parameter
+- **Web MIDI learn**: map hardware CCs to cutoff, FM, grain density…
+- **Automation lane + audio clips**: record, play back and save takes
+- **Story / RPG layer**: bounties (e.g. carve a 2–2.5 kHz notch to decrypt a hidden signal), lore fragments, achievements, user profiles
+- **Three UI modes**: Terminal, Wellness, RPG Terminal
+- **AI mastering assistant** (Gemini) that suggests settings for your patch
+- Profiles, presets and sessions persist in `localStorage`
+
+<table><tr><td width="50%"><img src="docs/surface.png" alt="The surface: Amadeus Focus"><br><sub>The surface: Amadeus Focus</sub></td><td width="50%"><img src="docs/screenshot.png" alt="The underground: terminal synth"><br><sub>The underground: terminal synth</sub></td></tr></table>
+
+## 🧠 How it works
+
+```mermaid
+stateDiagram-v2
+  [*] --> Wellness: "Breathe"
+  Wellness --> Glitch: 5 fast taps
+  Glitch --> Underground
+  state Underground {
+    Synth --> ModMatrix
+    Synth --> MIDILearn
+    Synth --> Automation
+    Bounties --> Synth: decrypt signals
+    Synth --> AIMastering: Gemini
+  }
+```
+Everything runs client-side in one React app (`src/App.tsx`) on the Web Audio API; Web MIDI is optional and asks for permission only when used.
+
+## 🚀 Run it
 
 ```bash
+git clone https://github.com/jonnyrnr/Amadeusiv.git && cd Amadeusiv
 npm install
-cp .env.example .env.local   # or create .env.local
-# then put your key in .env.local:
-# GEMINI_API_KEY=your_key_here
-npm run dev                  # http://localhost:3000 (or the port Vite prints)
+echo "GEMINI_API_KEY=your_key" > .env.local   # optional, AI mastering only
+npm run dev
 ```
 
-Production build:
+### 🔑 AI features & your API key
 
-```bash
-npm run build && npm run preview
-```
+The public demo ships **without any API key**. Everything except the AI buttons works out of the box; to try the AI features, click **Add key** in the demo bar and paste a free [Gemini API key](https://aistudio.google.com/apikey). It is stored only in your browser's `localStorage` and sent only to Google. For local dev, put `GEMINI_API_KEY=...` in `.env.local` instead.
 
-> **Security note:** Vite inlines `GEMINI_API_KEY` into the browser bundle, so this setup is for local use and demos. For a public deployment, move the Gemini calls behind a small server/proxy so the key never ships to the browser. Never commit `.env.local`.
+> For a production deployment, move Gemini calls behind a small server proxy so no key ever reaches the browser.
 
-## Status
+## 🗺️ Roadmap
 
-Builds and type-checks cleanly. Most logic lives in one large `src/App.tsx` (~2,000 lines).
+- [ ] Split the 2,000-line `App.tsx` into engine / UI / story modules
+- [ ] WAV export of recorded clips
+- [ ] More bounties and story chapters
+- [ ] Drop unused template dependencies
 
-**Next steps:** split `App.tsx` into components/hooks, add WAV export of clips, and remove unused template dependencies (`express`, `better-sqlite3`).
+## 📄 License
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+MIT © Jonathan Wiese ([@jonnyrnr](https://github.com/jonnyrnr)). See [LICENSE](LICENSE).

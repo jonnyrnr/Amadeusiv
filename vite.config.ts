@@ -5,10 +5,13 @@ import {defineConfig, loadEnv} from 'vite';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
+  // Public builds ship without a key: the app reads a visitor-supplied key at runtime (public/byok.js).
+  const GEMINI = env.GEMINI_API_KEY ? JSON.stringify(env.GEMINI_API_KEY) : 'window.__GEMINI_KEY__';
   return {
+      base: './',
     plugins: [react(), tailwindcss()],
     define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+      'process.env.GEMINI_API_KEY': GEMINI,
     },
     resolve: {
       alias: {
